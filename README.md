@@ -1,4 +1,4 @@
-# WortPilot V001
+# WortPilot V002
 
 Eigenständige PWA für einen deutschsprachigen Schreibassistenten.
 
@@ -20,7 +20,7 @@ Alle Dateien in ein neues GitHub-Repository hochladen und GitHub Pages für den 
 
 Für KI-Funktionen in der App die Einstellungen öffnen und einen Gemini-API-Schlüssel eintragen.
 
-**Sicherheit:** V001 speichert den API-Schlüssel lokal im Browser und sendet KI-Anfragen direkt an Google. Das ist nur für private Tests mit eigenem Schlüssel gedacht. Vor einer öffentlichen Nutzung mit mehreren Personen muss ein Backend mit geschütztem Schlüssel ergänzt werden.
+**Sicherheit:** V002 speichert den API-Schlüssel lokal im Browser und sendet KI-Anfragen direkt an Google. Das ist nur für private Tests mit eigenem Schlüssel gedacht. Vor einer öffentlichen Nutzung mit mehreren Personen muss ein Backend mit geschütztem Schlüssel ergänzt werden.
 
 ## Dateien
 - `index.html` – Oberfläche

@@ -24,7 +24,7 @@
 
   function loadSettings() {
     $("apiKey").value = read(STORE.key, "");
-    $("modelName").value = read(STORE.model, "gemini-2.5-flash");
+    $("modelName").value = read(STORE.model, "gemini-flash-lite-latest").replace("gemini-2.5-flash", "gemini-flash-lite-latest");
     const dark = read(STORE.dark, true);
     $("darkMode").checked = dark;
     document.body.classList.toggle("light", !dark);
@@ -32,7 +32,7 @@
   $("settingsOpen").addEventListener("click", () => $("settingsDialog").showModal());
   $("saveSettings").addEventListener("click", () => {
     write(STORE.key, $("apiKey").value.trim());
-    write(STORE.model, $("modelName").value.trim() || "gemini-2.5-flash");
+    write(STORE.model, $("modelName").value.trim() || "gemini-flash-lite-latest");
     write(STORE.dark, $("darkMode").checked);
     document.body.classList.toggle("light", !$("darkMode").checked);
     $("settingsDialog").close();
@@ -41,7 +41,7 @@
 
   async function askAI(prompt) {
     const key = read(STORE.key, "");
-    const model = read(STORE.model, "gemini-2.5-flash");
+    const model = read(STORE.model, "gemini-flash-lite-latest").replace("gemini-2.5-flash", "gemini-flash-lite-latest");
     if (!key) { $("settingsDialog").showModal(); throw new Error("Bitte zuerst deinen Gemini-API-Schlüssel in den Einstellungen eintragen."); }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 45000);
