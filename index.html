@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09243d">
+  <meta name="description" content="WortPilot – dein intelligenter Schreibassistent.">
+  <title>WortPilot V001</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="WortPilot Startseite">
+        <span class="brand-mark">W</span>
+        <span><strong>WortPilot</strong><small>Dein intelligenter Schreibassistent</small></span>
+      </a>
+      <button class="icon-btn" id="settingsOpen" aria-label="Einstellungen" title="Einstellungen">⚙</button>
+    </header>
+
+    <main>
+      <section class="intro">
+        <span class="eyebrow">SCHREIBEN. VERSTEHEN. VERBESSERN.</span>
+        <h1>Deine Worte.<br><em>Auf den Punkt.</em></h1>
+        <p>Schreibe frei drauflos. WortPilot hilft dir, den richtigen Ton zu treffen.</p>
+      </section>
+
+      <section class="editor-panel panel">
+        <div class="section-head">
+          <label for="sourceText">Dein Text</label>
+          <span id="charCount">0 / 5000</span>
+        </div>
+        <textarea id="sourceText" maxlength="5000" rows="7" placeholder="Was möchtest du sagen? Schreib oder sprich deinen Text hier hinein …"></textarea>
+        <div class="editor-tools">
+          <button class="tool-btn mic-btn" id="micBtn"><span>🎙</span> Sprechen</button>
+          <button class="tool-btn" id="pasteBtn"><span>▣</span> Einfügen</button>
+          <button class="tool-btn" id="undoBtn"><span>↶</span> Rückgängig</button>
+          <button class="tool-btn" id="clearBtn"><span>×</span> Leeren</button>
+        </div>
+      </section>
+
+      <section class="options-grid">
+        <div class="field">
+          <label for="purpose">Anlass</label>
+          <select id="purpose">
+            <option value="Privatnachricht">Privat</option>
+            <option value="Berufliche Nachricht">Arbeit</option>
+            <option value="E-Mail">E-Mail</option>
+            <option value="Social-Media-Beitrag">Social Media</option>
+            <option value="Kommentar">Kommentar</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tone">Schreibstil</label>
+          <select id="tone">
+            <option value="natürlich und menschlich">Natürlich</option>
+            <option value="freundlich und herzlich">Freundlich</option>
+            <option value="höflich und respektvoll">Höflich</option>
+            <option value="professionell und sachlich">Professionell</option>
+            <option value="einfach und leicht verständlich">Einfaches Deutsch</option>
+            <option value="kurz, klar und präzise">Kurz &amp; klar</option>
+            <option value="ausführlich, aber ohne Wiederholungen">Ausführlich</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="address">Anrede</label>
+          <select id="address">
+            <option value="Behalte die Anrede aus dem Original bei">Wie im Text</option>
+            <option value="Verwende konsequent du">Du</option>
+            <option value="Verwende konsequent Sie">Sie</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="language">Sprache</label>
+          <select id="language">
+            <option value="Standarddeutsch">Hochdeutsch</option>
+            <option value="Leicht kärntnerisch gefärbtes, gut lesbares Deutsch">Leicht Kärntnerisch</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="extra-panel panel">
+        <label for="extraInfo">Zusatzinfo für die KI <span>optional</span></label>
+        <textarea id="extraInfo" rows="2" placeholder="Zum Beispiel: Ich schreibe meinem Chef wegen eines Termins."></textarea>
+        <div class="field inline-field">
+          <label for="variantCount">Varianten</label>
+          <select id="variantCount"><option value="1">1 Variante</option><option value="3" selected>3 Varianten</option></select>
+        </div>
+      </section>
+
+      <section class="action-grid">
+        <button class="primary-action" id="correctBtn"><span>✓</span><b>Korrigieren</b><small>Fehler verbessern</small></button>
+        <button class="secondary-action" id="rewriteBtn"><span>✦</span><b>Umschreiben</b><small>Natürlich formulieren</small></button>
+        <button class="secondary-action" id="replyBtn"><span>↗</span><b>Antwort erstellen</b><small>Passend reagieren</small></button>
+        <button class="secondary-action" id="simpleBtn"><span>☰</span><b>Einfach erklären</b><small>Leicht verständlich</small></button>
+      </section>
+
+      <div class="status-line" id="status" role="status" aria-live="polite"></div>
+      <section id="results" class="results" aria-live="polite"></section>
+
+      <section class="bottom-links">
+        <button class="text-link" id="historyOpen">◷ Verlauf</button>
+        <button class="text-link" id="savedOpen">☆ Gespeicherte Sätze</button>
+      </section>
+    </main>
+    <footer>WortPilot V001 <span>•</span> Deine Schreibassistenz</footer>
+  </div>
+
+  <dialog id="settingsDialog" class="modal">
+    <form method="dialog" class="modal-head"><div><span class="eyebrow">WORTPILOT</span><h2>Einstellungen</h2></div><button class="icon-btn" aria-label="Schließen">×</button></form>
+    <div class="modal-content">
+      <label for="apiKey">Gemini API-Schlüssel</label>
+      <input id="apiKey" type="password" autocomplete="off" placeholder="API-Schlüssel hier einfügen">
+      <p class="hint">Der Schlüssel wird nur in diesem Browser gespeichert und direkt für die KI-Anfrage verwendet. Für eine öffentliche App mit mehreren Nutzern brauchen wir später einen geschützten Server.</p>
+      <label for="modelName">KI-Modell</label>
+      <input id="modelName" value="gemini-2.5-flash" autocomplete="off">
+      <label class="check-row"><input type="checkbox" id="darkMode"> Dunkles Erscheinungsbild</label>
+      <button class="save-btn" id="saveSettings" type="button">Einstellungen speichern</button>
+    </div>
+  </dialog>
+
+  <dialog id="historyDialog" class="modal">
+    <form method="dialog" class="modal-head"><div><span class="eyebrow">DEINE TEXTE</span><h2>Verlauf</h2></div><button class="icon-btn" aria-label="Schließen">×</button></form>
+    <div class="modal-content"><div id="historyList" class="entry-list"></div><button class="danger-btn" id="clearHistory">Verlauf löschen</button></div>
+  </dialog>
+
+  <dialog id="savedDialog" class="modal">
+    <form method="dialog" class="modal-head"><div><span class="eyebrow">DEINE SAMMLUNG</span><h2>Gespeicherte Sätze</h2></div><button class="icon-btn" aria-label="Schließen">×</button></form>
+    <div class="modal-content"><div id="savedList" class="entry-list"></div></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
