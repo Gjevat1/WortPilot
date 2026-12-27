@@ -73,6 +73,10 @@
     rewrite: (text, count) => `Du bist ein sehr guter deutschsprachiger Schreibassistent. Formuliere den vollständigen Text natürlich, menschlich und ${$("tone").value}. Anlass: ${$("purpose").value}. ${$("address").value}. Sprache: ${$("language").value}. ${$("extraInfo").value.trim() ? "Zusatzinformation (nur als Kontext, nicht erfinden): "+$("extraInfo").value.trim() : ""} Erfinde keine Tatsachen. Jede Variante muss die gesamte Nachricht enthalten. Gib genau ${count} Varianten aus, getrennt durch eine Zeile mit --- . Keine Erklärungen.\n\nORIGINAL:\n${text}`,
     reply: text => `Du bist ein deutschsprachiger Assistent. Erstelle eine passende, natürliche Antwort auf die folgende Nachricht. Wenn wichtige Informationen fehlen, erfinde nichts und formuliere neutral. Anlass: ${$("purpose").value}. Ton: ${$("tone").value}. ${$("address").value}. Sprache: ${$("language").value}. Zusatzinfo: ${$("extraInfo").value.trim() || "Keine"}. Gib nur den Antwortvorschlag aus.\n\nNACHRICHT:\n${text}`,
     simple: text => `Erkläre den folgenden Text in einfachem, gut verständlichem Deutsch. Erhalte alle wichtigen Aussagen und erfinde nichts. Wenn es sich um eine Nachricht handelt, formuliere eine einfachere vollständige Version. Gib nur das Ergebnis aus.\n\n${text}`,
+    socialReplies: text => `Du bist ein hilfreicher deutschsprachiger Social-Media-Assistent. Analysiere den folgenden fremden Beitrag oder Kommentar. Erfinde keine Fakten und unterstelle dem Verfasser keine sichere Absicht. Wenn etwas nur vermutet werden kann, kennzeichne es als Möglichkeit. Schreibe zuerst eine kurze, neutrale Erklärung in 1 bis 3 Sätzen, was ausgesagt wird. Erstelle danach genau drei unterschiedliche, direkt verwendbare Antwortvorschläge: (1) freundlich und sachlich, (2) klar und bestimmt, (3) kurz und prägnant. Bleibe respektvoll, keine Beleidigungen oder persönlichen Angriffe. Nutze den gewählten Stil ${$("tone").value}, die Sprache ${$("language").value} und die Anrede-Einstellung: ${$("address").value}. Zusatzinfo: ${$("extraInfo").value.trim() || "Keine"}. Ausgabeformat mit Überschriften: KURZE ERKLÄRUNG, ANTWORT 1 – FREUNDLICH, ANTWORT 2 – BESTIMMT, ANTWORT 3 – KURZ.\n\nBEITRAG/KOMMENTAR:\n${text}`,
+    socialExplain: text => `Erkläre diesen Social-Media-Beitrag oder Kommentar in verständlichem Deutsch. Fasse zuerst die Kernaussage zusammen. Nenne danach die erkennbaren Argumente. Beschreibe mögliche Tonlage (z. B. sachlich, ironisch, emotional oder provokant), aber behaupte keine sichere Absicht der Person. Trenne klar zwischen dem, was im Text steht, und deiner Interpretation. Erfinde keine Fakten.\n\nTEXT:\n${text}`,
+    socialPost: text => `Formuliere aus den folgenden Gedanken einen natürlichen Social-Media-Kommentar. Schreibe verständlich, menschlich und nicht künstlich. Behalte die Meinung des Nutzers bei, ergänze keine erfundenen Tatsachen und vermeide Beleidigungen. Ton: ${$("tone").value}. Sprache: ${$("language").value}. Länge: passend für einen Social-Media-Kommentar. Zusatzinfo: ${$("extraInfo").value.trim() || "Keine"}. Gib drei unterschiedliche Varianten aus, getrennt durch eine Zeile mit --- .\n\nMEINE GEDANKEN:\n${text}`,
+    socialArguments: text => `Hilf dabei, auf diesen Social-Media-Beitrag sachlich zu reagieren. Fasse zuerst die Hauptaussage zusammen. Nenne dann mögliche sachliche Argumente dafür und dagegen. Erstelle anschließend drei respektvolle Gegenargumente oder Rückfragen, sofern sie sich aus dem Text sinnvoll ableiten lassen. Erfinde keine Statistiken, Quellen oder Tatsachen. Weise auf fehlende Informationen hin.\n\nBEITRAG/KOMMENTAR:\n${text}`,
     explain: (before, after) => `Erkläre in 3 bis 5 einfachen Stichpunkten, was du am Text verändert hast und warum. Sei konkret und freundlich. Vorher:\n${before}\n\nNachher:\n${after}`
   };
 
@@ -122,7 +126,7 @@
     const text=currentText();
     if(!text){say("Bitte zuerst einen Text eingeben.");$("sourceText").focus();return;}
     busy=true;
-    const buttons=["correctBtn","rewriteBtn","replyBtn","simpleBtn"].map(id=>$(id));
+    const buttons=["correctBtn","rewriteBtn","replyBtn","simpleBtn","socialRepliesBtn","socialExplainBtn","socialPostBtn","socialArgumentsBtn"].map(id=>$(id));
     buttons.forEach(b=>b.disabled=true);
     $("results").replaceChildren();
     say("WortPilot arbeitet an deinem Text …");
@@ -139,9 +143,23 @@
       } else if(mode==="reply"){
         const result=await askAI(prompts.reply(text));
         addResult(result,"Antwortvorschlag",text);
-      } else {
+      } else if(mode==="simple"){
         const result=await askAI(prompts.simple(text));
         addResult(result,"Einfach erklärt",text);
+      } else if(mode==="socialReplies"){
+        const result=await askAI(prompts.socialReplies(text));
+        addResult(result,"Kommentar verstehen & drei Antworten",text);
+      } else if(mode==="socialExplain"){
+        const result=await askAI(prompts.socialExplain(text));
+        addResult(result,"Kommentar erklärt",text);
+      } else if(mode==="socialPost"){
+        const result=await askAI(prompts.socialPost(text));
+        const variants=splitVariants(result);
+        if(!variants.length) throw new Error("Die KI hat keine verwendbaren Varianten geliefert.");
+        variants.forEach((v,i)=>addResult(v,`Social-Media-Kommentar – Variante ${i+1}`,text));
+      } else if(mode==="socialArguments"){
+        const result=await askAI(prompts.socialArguments(text));
+        addResult(result,"Argumente und Gegenargumente",text);
       }
       const history=read(STORE.history,[]);
       history.unshift({input:text,mode,at:new Date().toISOString()});
@@ -155,6 +173,10 @@
   $("rewriteBtn").addEventListener("click",()=>run("rewrite"));
   $("replyBtn").addEventListener("click",()=>run("reply"));
   $("simpleBtn").addEventListener("click",()=>run("simple"));
+  $("socialRepliesBtn").addEventListener("click",()=>run("socialReplies"));
+  $("socialExplainBtn").addEventListener("click",()=>run("socialExplain"));
+  $("socialPostBtn").addEventListener("click",()=>run("socialPost"));
+  $("socialArgumentsBtn").addEventListener("click",()=>run("socialArguments"));
   $("sourceText").addEventListener("input",updateCount);
   $("undoBtn").addEventListener("click",()=>{if(!undoStack.length){say("Nichts zum Rückgängigmachen vorhanden.");return;}$("sourceText").value=undoStack.pop();updateCount();});
   $("clearBtn").addEventListener("click",()=>{if($("sourceText").value){setText("");$("results").replaceChildren();say("Eingabefeld geleert.");}});

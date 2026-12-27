@@ -1,7 +1,7 @@
 {
-  "name": "WortPilot – Dein Schreibassistent",
+  "name": "WortPilot V003 – Dein Schreibassistent",
   "short_name": "WortPilot",
-  "description": "Schreiben. Verstehen. Verbessern.",
+  "description": "Schreiben, verstehen und passende Social-Media-Antworten formulieren.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
