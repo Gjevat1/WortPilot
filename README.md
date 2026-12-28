@@ -1,42 +1,40 @@
-# WortPilot V003
+# WortPilot V004
 
-Eigenständige PWA für einen deutschsprachigen Schreibassistenten.
-
-## Enthalten
-- Rechtschreibung und Grammatik korrigieren
-- Natürlich und in verschiedenen Stilen umschreiben
-- Antwortvorschläge erstellen
-- Social-Media-Assistent: Kommentare erklären, drei Antworten erstellen, eigene Kommentare formulieren und Argumente finden
-- Einfaches Deutsch
-- Spracheingabe (Browser-Unterstützung erforderlich)
-- Vorlesen
-- Kopieren, Teilen und Übernehmen
-- Rückgängig, lokaler Verlauf und gespeicherte Sätze
-- Leicht kärntnerisch gefärbte Sprache
-- Smartphone- und PC-Layout
-- Installierbare PWA und Offline-Grundgerüst
+## Inhalt
+- Alle bisherigen Schreib- und Social-Media-Funktionen aus V003
+- Zehn Startsprachen: Deutsch, Kroatisch, Serbisch, Bosnisch, Englisch, Slowenisch, Italienisch, Türkisch, Albanisch und Französisch
+- Muttersprache als Standard-Ausgabesprache
+- Automatische Erkennung der Eingabesprache durch die KI-Anweisung
+- Separate Übersetzen-Funktion
+- Import zusätzlicher Sprachpakete als JSON-Datei
+- Einstellbarer geschützter Server-Endpunkt
+- Cloudflare-Worker-Vorlage für serverseitigen Gemini-Schlüssel
 
 ## Start
-Alle Dateien in ein neues GitHub-Repository hochladen und GitHub Pages für den Branch `main`, Ordner `/root` aktivieren. Danach die GitHub-Pages-Adresse öffnen.
+1. ZIP entpacken.
+2. Den Inhalt des Ordners auf GitHub Pages hochladen.
+3. Für private Tests kann vorübergehend ein Gemini-API-Schlüssel in Einstellungen eingetragen werden.
+4. Für den sicheren Mehrbenutzerbetrieb zuerst `worker.js` als Cloudflare Worker bereitstellen.
+5. In WortPilot unter Einstellungen den Endpunkt `https://DEIN-WORKER.workers.dev/api/generate` eintragen.
+6. Danach den Gemini-Schlüssel aus dem Browserfeld entfernen.
 
-Für KI-Funktionen in der App die Einstellungen öffnen und einen Gemini-API-Schlüssel eintragen.
+## Sprachpakete
+Zusätzliche Sprachpakete können als JSON importiert werden. Beispiel: `beispiel-sprachpaket.json`.
+Format:
+```json
+{
+  "languages": [
+    {"code": "pt", "name": "Portugiesisch", "speech": "pt-PT"}
+  ]
+}
+```
+Die zehn Startsprachen sind fest eingebaut und bleiben verfügbar.
 
-**Sicherheit:** V002 speichert den API-Schlüssel lokal im Browser und sendet KI-Anfragen direkt an Google. Das ist nur für private Tests mit eigenem Schlüssel gedacht. Vor einer öffentlichen Nutzung mit mehreren Personen muss ein Backend mit geschütztem Schlüssel ergänzt werden.
+## Sicherheit – wichtige Einschränkung
+- Ein API-Schlüssel, der im Browser gespeichert wird, ist nicht geheim. Der direkte Schlüsselmodus ist nur für private Tests gedacht.
+- Der Cloudflare Worker hält `GEMINI_API_KEY` serverseitig als Secret. Der Schlüssel wird nicht an den Browser ausgeliefert.
+- Die Admin-/Sprachpaketverwaltung in dieser ersten V004-Ausbaustufe ist eine lokale Importfunktion im Browser. Ein echter zentraler Administratorbereich mit Anmeldung, Rollen und serverseitiger Speicherung muss im nächsten Server-Schritt ergänzt werden. Ein Passwort, das nur im Browser geprüft wird, wäre kein echter Schutz.
+- Der Worker ist eine sichere Proxy-Grundlage, aber vor öffentlichem Mehrbenutzerbetrieb müssen zusätzlich Zugriffsschutz, Rate-Limits, erlaubte Domains und Datenschutzregeln eingerichtet werden.
 
-## Dateien
-- `index.html` – Oberfläche
-- `style.css` – Design
-- `app.js` – Funktionen und KI-Anbindung
-- `manifest.json` – PWA-Einstellungen
-- `sw.js` – Service Worker
-- `icon.svg` – App-Symbol
-
-
-## Neu in V003
-Im Bereich „Social-Media-Assistent“ kannst du einen Beitrag oder fremden Kommentar einfügen und:
-- eine kurze Einordnung sowie drei Antwortvorschläge erhalten,
-- den Kommentar in verständlichem Deutsch erklären lassen,
-- aus eigenen Stichpunkten einen Kommentar erstellen,
-- sachliche Argumente und Gegenargumente sammeln.
-
-Die KI soll keine Absichten oder Tatsachen als sicher darstellen, wenn sie aus dem Text nicht hervorgehen.
+## Datenspeicherung
+V004 behält die bisherigen V003 localStorage-Schlüssel für Verlauf, gespeicherte Sätze, API-Testschlüssel, Modell und Design bei. Neue Einstellungen werden unter eigenen WortPilot-Schlüsseln gespeichert. V003 wird nicht verändert.

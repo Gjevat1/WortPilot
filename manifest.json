@@ -1,7 +1,7 @@
 {
-  "name": "WortPilot V003 – Dein Schreibassistent",
+  "name": "WortPilot V004",
   "short_name": "WortPilot",
-  "description": "Schreiben, verstehen und passende Social-Media-Antworten formulieren.",
+  "description": "Mehrsprachiger Schreib- und Social-Media-Assistent",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const STORE = { key:"wortpilot_api_key", model:"wortpilot_model", history:"wortpilot_history", saved:"wortpilot_saved", dark:"wortpilot_dark" };
+  const STORE = { key:"wortpilot_api_key", endpoint:"wortpilot_api_endpoint", model:"wortpilot_model", history:"wortpilot_history", saved:"wortpilot_saved", dark:"wortpilot_dark", native:"wortpilot_native_language", packs:"wortpilot_language_packs" };
   let undoStack = [];
   let recognition = null;
   let busy = false;
@@ -10,6 +10,73 @@
   const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
   const say = message => $("status").textContent = message;
   const currentText = () => $("sourceText").value.trim();
+
+  const START_LANGUAGES = [
+    {code:"de",name:"Deutsch",speech:"de-DE"},
+    {code:"hr",name:"Kroatisch",speech:"hr-HR"},
+    {code:"sr",name:"Serbisch",speech:"sr-RS"},
+    {code:"bs",name:"Bosnisch",speech:"bs-BA"},
+    {code:"en",name:"Englisch",speech:"en-US"},
+    {code:"sl",name:"Slowenisch",speech:"sl-SI"},
+    {code:"it",name:"Italienisch",speech:"it-IT"},
+    {code:"tr",name:"Türkisch",speech:"tr-TR"},
+    {code:"sq",name:"Albanisch",speech:"sq-AL"},
+    {code:"fr",name:"Französisch",speech:"fr-FR"}
+  ];
+  const allLanguages = () => {
+    const extra = read(STORE.packs, []);
+    const byCode = new Map(START_LANGUAGES.map(x=>[x.code,x]));
+    extra.forEach(x=>{ if(x && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(x.code||"") && typeof x.name==="string" && x.name.trim()) byCode.set(x.code,{code:x.code,name:x.name.trim(),speech:x.speech||x.code}); });
+    return [...byCode.values()].sort((a,b)=>a.name.localeCompare(b.name,"de"));
+  };
+  const languageName = code => allLanguages().find(x=>x.code===code)?.name || code;
+  const selectedOutputLanguage = () => $("language").value === "__native__" ? $("nativeLanguage").value : $("language").value;
+  const outputLanguageInstruction = () => {
+    const target = selectedOutputLanguage();
+    return `\n\nSPRACHREGELN: Erkenne zuerst selbstständig die Sprache des eingegebenen Textes. Die gewünschte Ausgabesprache ist ${languageName(target)} (Sprachcode ${target}). Gib das Ergebnis vollständig in dieser Ausgabesprache aus. Wenn der Nutzer ausdrücklich eine andere Zielsprache im Auftrag nennt, hat dieser ausdrückliche Auftrag Vorrang. Namen, Zahlen und Tatsachen nicht verändern.`;
+  };
+  function fillLanguageSelects() {
+    const languages = allLanguages();
+    const native = $("nativeLanguage");
+    const settingsNative = $("settingsNativeLanguage");
+    const output = $("language");
+    const oldOutput = output.value || "__native__";
+    [native,settingsNative].forEach(sel=>{
+      const current = sel.value;
+      sel.replaceChildren();
+      languages.forEach(lang=>{const o=document.createElement("option");o.value=lang.code;o.textContent=lang.name;sel.append(o);});
+      sel.value = languages.some(x=>x.code===current) ? current : (read(STORE.native,"de"));
+    });
+    output.replaceChildren();
+    const own=document.createElement("option");own.value="__native__";own.textContent="Wie meine Muttersprache";output.append(own);
+    languages.forEach(lang=>{const o=document.createElement("option");o.value=lang.code;o.textContent=lang.name;output.append(o);});
+    output.value = [...output.options].some(x=>x.value===oldOutput) ? oldOutput : "__native__";
+    native.value = read(STORE.native,"de");
+    settingsNative.value = native.value;
+  }
+  function importLanguagePack(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result||""));
+        const list = Array.isArray(data) ? data : (Array.isArray(data.languages) ? data.languages : [data]);
+        if (!list.length) throw new Error("Die Datei enthält keine Sprachen.");
+        const existing = read(STORE.packs,[]);
+        const map = new Map(existing.map(x=>[x.code,x]));
+        list.forEach(item=>{
+          if (!item || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(item.code||"") || typeof item.name!=="string" || !item.name.trim()) throw new Error("Jede Sprache braucht einen gültigen code und name.");
+          map.set(item.code,{code:item.code,name:item.name.trim(),speech:item.speech||item.code});
+        });
+        write(STORE.packs,[...map.values()]);
+        fillLanguageSelects();
+        $("languagePackStatus").textContent = `${list.length} Sprachpaket(e) importiert.`;
+        say("Sprachpaket(e) hinzugefügt.");
+      } catch(e) { $("languagePackStatus").textContent = "Import fehlgeschlagen: " + e.message; }
+    };
+    reader.onerror = () => { $("languagePackStatus").textContent = "Datei konnte nicht gelesen werden."; };
+    reader.readAsText(file);
+  }
+
 
   function saveUndo() {
     undoStack.push($("sourceText").value);
@@ -24,7 +91,9 @@
 
   function loadSettings() {
     $("apiKey").value = read(STORE.key, "");
+    $("apiEndpoint").value = read(STORE.endpoint, "");
     $("modelName").value = read(STORE.model, "gemini-flash-lite-latest").replace("gemini-2.5-flash", "gemini-flash-lite-latest");
+    fillLanguageSelects();
     const dark = read(STORE.dark, true);
     $("darkMode").checked = dark;
     document.body.classList.toggle("light", !dark);
@@ -32,6 +101,9 @@
   $("settingsOpen").addEventListener("click", () => $("settingsDialog").showModal());
   $("saveSettings").addEventListener("click", () => {
     write(STORE.key, $("apiKey").value.trim());
+    write(STORE.endpoint, $("apiEndpoint").value.trim());
+    write(STORE.native, $("settingsNativeLanguage").value || "de");
+    $("nativeLanguage").value = $("settingsNativeLanguage").value || "de";
     write(STORE.model, $("modelName").value.trim() || "gemini-flash-lite-latest");
     write(STORE.dark, $("darkMode").checked);
     document.body.classList.toggle("light", !$("darkMode").checked);
@@ -40,30 +112,43 @@
   });
 
   async function askAI(prompt) {
+    prompt = String(prompt) + outputLanguageInstruction();
+    const endpoint = read(STORE.endpoint, "").trim();
     const key = read(STORE.key, "");
     const model = read(STORE.model, "gemini-flash-lite-latest").replace("gemini-2.5-flash", "gemini-flash-lite-latest");
-    if (!key) { $("settingsDialog").showModal(); throw new Error("Bitte zuerst deinen Gemini-API-Schlüssel in den Einstellungen eintragen."); }
+    if (!endpoint && !key) { $("settingsDialog").showModal(); throw new Error("Bitte zuerst den geschützten Server-Endpunkt eintragen oder für einen privaten Test einen Gemini-Schlüssel hinterlegen."); }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 45000);
     try {
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method:"POST", signal:controller.signal,
-        headers:{"Content-Type":"application/json","x-goog-api-key":key},
-        body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.65}})
-      });
+      let response;
+      if (endpoint) {
+        response = await fetch(endpoint, {
+          method:"POST", signal:controller.signal,
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({prompt,model})
+        });
+      } else {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method:"POST", signal:controller.signal,
+          headers:{"Content-Type":"application/json","x-goog-api-key":key},
+          body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.65}})
+        });
+      }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const detail = data?.error?.message || `HTTP ${response.status}`;
-        if (response.status === 400 || response.status === 403 || response.status === 401) throw new Error("KI-Anfrage abgelehnt. Bitte API-Schlüssel und Modell prüfen. " + detail);
+        const detail = data?.error?.message || data?.message || `HTTP ${response.status}`;
+        if (response.status === 400 || response.status === 403 || response.status === 401) throw new Error("KI-Anfrage abgelehnt. Bitte Server-Endpunkt oder API-Schlüssel prüfen. " + detail);
         if (response.status === 429) throw new Error("Das KI-Limit ist erreicht. Bitte später erneut versuchen.");
         throw new Error("KI-Fehler: " + detail);
       }
-      const result = data?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim();
-      if (!result) throw new Error("Die KI hat keinen Text zurückgegeben.");
-      return result;
+      const result = endpoint
+        ? (data.text || data.result || data.output || "")
+        : (data?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("") || "");
+      if (!String(result).trim()) throw new Error("Die KI hat keinen Text zurückgegeben. Prüfe die Antwort des Servers.");
+      return String(result).trim();
     } catch (error) {
       if (error.name === "AbortError") throw new Error("Die Anfrage dauerte zu lange. Bitte erneut versuchen.");
-      if (error instanceof TypeError) throw new Error("Keine Verbindung zur KI. Bitte Internetverbindung prüfen.");
+      if (error instanceof TypeError) throw new Error("Keine Verbindung zur KI. Bitte Internetverbindung und Serveradresse prüfen.");
       throw error;
     } finally { clearTimeout(timeout); }
   }
@@ -77,7 +162,8 @@
     socialExplain: text => `Erkläre diesen Social-Media-Beitrag oder Kommentar in verständlichem Deutsch. Fasse zuerst die Kernaussage zusammen. Nenne danach die erkennbaren Argumente. Beschreibe mögliche Tonlage (z. B. sachlich, ironisch, emotional oder provokant), aber behaupte keine sichere Absicht der Person. Trenne klar zwischen dem, was im Text steht, und deiner Interpretation. Erfinde keine Fakten.\n\nTEXT:\n${text}`,
     socialPost: text => `Formuliere aus den folgenden Gedanken einen natürlichen Social-Media-Kommentar. Schreibe verständlich, menschlich und nicht künstlich. Behalte die Meinung des Nutzers bei, ergänze keine erfundenen Tatsachen und vermeide Beleidigungen. Ton: ${$("tone").value}. Sprache: ${$("language").value}. Länge: passend für einen Social-Media-Kommentar. Zusatzinfo: ${$("extraInfo").value.trim() || "Keine"}. Gib drei unterschiedliche Varianten aus, getrennt durch eine Zeile mit --- .\n\nMEINE GEDANKEN:\n${text}`,
     socialArguments: text => `Hilf dabei, auf diesen Social-Media-Beitrag sachlich zu reagieren. Fasse zuerst die Hauptaussage zusammen. Nenne dann mögliche sachliche Argumente dafür und dagegen. Erstelle anschließend drei respektvolle Gegenargumente oder Rückfragen, sofern sie sich aus dem Text sinnvoll ableiten lassen. Erfinde keine Statistiken, Quellen oder Tatsachen. Weise auf fehlende Informationen hin.\n\nBEITRAG/KOMMENTAR:\n${text}`,
-    explain: (before, after) => `Erkläre in 3 bis 5 einfachen Stichpunkten, was du am Text verändert hast und warum. Sei konkret und freundlich. Vorher:\n${before}\n\nNachher:\n${after}`
+    explain: (before, after) => `Erkläre in 3 bis 5 einfachen Stichpunkten, was du am Text verändert hast und warum. Sei konkret und freundlich. Vorher:\n${before}\n\nNachher:\n${after}`,
+    translate: text => `Übersetze den folgenden Text vollständig und sinngemäß in ${languageName(selectedOutputLanguage())}. Bewahre Ton, Anrede, Absätze, Namen und Zahlen. Füge keine Erklärungen hinzu. Gib nur die Übersetzung aus.\n\nTEXT:\n${text}`
   };
 
   function splitVariants(text) {
@@ -126,7 +212,7 @@
     const text=currentText();
     if(!text){say("Bitte zuerst einen Text eingeben.");$("sourceText").focus();return;}
     busy=true;
-    const buttons=["correctBtn","rewriteBtn","replyBtn","simpleBtn","socialRepliesBtn","socialExplainBtn","socialPostBtn","socialArgumentsBtn"].map(id=>$(id));
+    const buttons=["correctBtn","rewriteBtn","replyBtn","simpleBtn","socialRepliesBtn","socialExplainBtn","socialPostBtn","socialArgumentsBtn","translateBtn"].map(id=>$(id));
     buttons.forEach(b=>b.disabled=true);
     $("results").replaceChildren();
     say("WortPilot arbeitet an deinem Text …");
@@ -160,6 +246,9 @@
       } else if(mode==="socialArguments"){
         const result=await askAI(prompts.socialArguments(text));
         addResult(result,"Argumente und Gegenargumente",text);
+      } else if(mode==="translate"){
+        const result=await askAI(prompts.translate(text));
+        addResult(result,`Übersetzung – ${languageName(selectedOutputLanguage())}`,text);
       }
       const history=read(STORE.history,[]);
       history.unshift({input:text,mode,at:new Date().toISOString()});
@@ -173,6 +262,10 @@
   $("rewriteBtn").addEventListener("click",()=>run("rewrite"));
   $("replyBtn").addEventListener("click",()=>run("reply"));
   $("simpleBtn").addEventListener("click",()=>run("simple"));
+  $("translateBtn").addEventListener("click",()=>run("translate"));
+  $("nativeLanguage").addEventListener("change",()=>{write(STORE.native,$("nativeLanguage").value);$("settingsNativeLanguage").value=$("nativeLanguage").value;});
+  $("settingsNativeLanguage").addEventListener("change",()=>{$("nativeLanguage").value=$("settingsNativeLanguage").value;write(STORE.native,$("settingsNativeLanguage").value);});
+  $("languagePackFile").addEventListener("change",e=>{const file=e.target.files && e.target.files[0];if(file)importLanguagePack(file);e.target.value="";});
   $("socialRepliesBtn").addEventListener("click",()=>run("socialReplies"));
   $("socialExplainBtn").addEventListener("click",()=>run("socialExplain"));
   $("socialPostBtn").addEventListener("click",()=>run("socialPost"));
@@ -185,7 +278,7 @@
     const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!Speech){say("Spracheingabe wird von diesem Browser nicht unterstützt. Nutze die Mikrofontaste deiner Tastatur.");return;}
     if(recognition){recognition.stop();recognition=null;return;}
-    recognition=new Speech();recognition.lang="de-DE";recognition.interimResults=false;recognition.continuous=false;
+    recognition=new Speech();recognition.lang=(allLanguages().find(x=>x.code===selectedOutputLanguage())||{speech:"de-DE"}).speech;recognition.interimResults=false;recognition.continuous=false;
     recognition.onstart=()=>say("Ich höre zu …");
     recognition.onresult=e=>{const spoken=e.results[0][0].transcript;setText(($("sourceText").value+" "+spoken).trim());say("Spracheingabe übernommen.");};
     recognition.onerror=()=>say("Mikrofon nicht verfügbar oder keine Berechtigung.");

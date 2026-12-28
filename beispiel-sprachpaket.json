@@ -1,0 +1,14 @@
+{
+  "languages": [
+    {
+      "code": "pt",
+      "name": "Portugiesisch",
+      "speech": "pt-PT"
+    },
+    {
+      "code": "es",
+      "name": "Spanisch",
+      "speech": "es-ES"
+    }
+  ]
+}

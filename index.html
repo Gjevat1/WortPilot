@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09243d">
   <meta name="description" content="WortPilot – dein intelligenter Schreibassistent.">
-  <title>WortPilot V003</title>
+  <title>WortPilot V004</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -73,10 +73,14 @@
           </select>
         </div>
         <div class="field">
-          <label for="language">Sprache</label>
-          <select id="language">
-            <option value="Standarddeutsch">Hochdeutsch</option>
-            <option value="Leicht kärntnerisch gefärbtes, gut lesbares Deutsch">Leicht Kärntnerisch</option>
+          <label for="nativeLanguage">Meine Muttersprache</label>
+          <select id="nativeLanguage" class="language-select"></select>
+        </div>
+        <div class="field">
+          <label for="language">Ausgabesprache</label>
+          <select id="language" class="language-select">
+            <option value="__native__">Wie meine Muttersprache</option>
+            <option value="de">Deutsch</option>
           </select>
         </div>
       </section>
@@ -92,7 +96,7 @@
 
       <section class="social-panel panel">
         <div class="social-heading">
-          <div><span class="eyebrow">NEU IN V003</span><h2>Social-Media-Assistent</h2></div>
+          <div><span class="eyebrow">SOCIAL-MEDIA-ASSISTENT</span><h2>Social-Media-Assistent</h2></div>
           <p>Beitrag oder Kommentar einfügen und passende Hilfe auswählen.</p>
         </div>
         <div class="social-grid">
@@ -108,6 +112,7 @@
         <button class="secondary-action" id="rewriteBtn"><span>✦</span><b>Umschreiben</b><small>Natürlich formulieren</small></button>
         <button class="secondary-action" id="replyBtn"><span>↗</span><b>Antwort erstellen</b><small>Passend reagieren</small></button>
         <button class="secondary-action" id="simpleBtn"><span>☰</span><b>Einfach erklären</b><small>Leicht verständlich</small></button>
+        <button class="secondary-action" id="translateBtn"><span>文</span><b>Übersetzen</b><small>In die gewählte Sprache</small></button>
       </section>
 
       <div class="status-line" id="status" role="status" aria-live="polite"></div>
@@ -118,17 +123,30 @@
         <button class="text-link" id="savedOpen">☆ Gespeicherte Sätze</button>
       </section>
     </main>
-    <footer>WortPilot V003 <span>•</span> Deine Schreibassistenz</footer>
+    <footer>WortPilot V004 <span>•</span> Deine Schreibassistenz</footer>
   </div>
 
   <dialog id="settingsDialog" class="modal">
     <form method="dialog" class="modal-head"><div><span class="eyebrow">WORTPILOT</span><h2>Einstellungen</h2></div><button class="icon-btn" aria-label="Schließen">×</button></form>
     <div class="modal-content">
-      <label for="apiKey">Gemini API-Schlüssel</label>
-      <input id="apiKey" type="password" autocomplete="off" placeholder="API-Schlüssel hier einfügen">
-      <p class="hint">Der Schlüssel wird nur in diesem Browser gespeichert und direkt für die KI-Anfrage verwendet. Für eine öffentliche App mit mehreren Nutzern brauchen wir später einen geschützten Server.</p>
+      <h3>KI-Verbindung</h3>
+      <label for="apiEndpoint">Geschützter Server-Endpunkt (empfohlen)</label>
+      <input id="apiEndpoint" type="url" autocomplete="url" placeholder="https://dein-worker.workers.dev/api/generate">
+      <label for="apiKey">Gemini API-Schlüssel (nur zum lokalen Testen)</label>
+      <input id="apiKey" type="password" autocomplete="off" placeholder="Nur für privaten Testbetrieb">
+      <p class="hint warning-hint">Sicherheit: Ein Schlüssel im Browser ist für eine veröffentlichte App nicht sicher. Für den Mehrbenutzerbetrieb muss der Gemini-Schlüssel als Server-Geheimnis im Cloudflare Worker liegen. Sobald der Server-Endpunkt eingetragen ist, verwendet WortPilot diesen statt des Schlüssels im Browser.</p>
       <label for="modelName">KI-Modell</label>
       <input id="modelName" value="gemini-flash-lite-latest" autocomplete="off">
+      <h3>Sprachen</h3>
+      <label for="settingsNativeLanguage">Meine Muttersprache</label>
+      <select id="settingsNativeLanguage" class="language-select"></select>
+      <label for="appLanguage">Sprache der App-Oberfläche</label>
+      <select id="appLanguage"><option value="de">Deutsch (Standard)</option></select>
+      <p class="hint">Die Oberfläche bleibt zunächst Deutsch. Die Muttersprache steuert standardmäßig die Sprache deiner KI-Ergebnisse.</p>
+      <h3>Sprachpakete verwalten</h3>
+      <p class="hint">Du kannst zusätzliche Sprachpakete als JSON-Datei importieren. Ein Sprachpaket enthält einen Sprachcode und den Sprachnamen.</p>
+      <input id="languagePackFile" type="file" accept=".json,application/json">
+      <div id="languagePackStatus" class="hint" aria-live="polite"></div>
       <label class="check-row"><input type="checkbox" id="darkMode"> Dunkles Erscheinungsbild</label>
       <button class="save-btn" id="saveSettings" type="button">Einstellungen speichern</button>
     </div>
